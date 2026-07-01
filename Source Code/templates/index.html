@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAFNet AI Deblurring Studio</title>
+    <meta name="description" content="Professional motion blur restoration using NAFNet — GoPro model with real-time comparison and statistics.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app-container">
+
+        <!-- ================================================================ -->
+        <!-- HEADER                                                            -->
+        <!-- ================================================================ -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                <div class="logo-text">
+                    <h1>NAFNet <span>AI Studio</span></h1>
+                    <p>State-of-the-Art Motion Blur Restoration</p>
+                </div>
+            </div>
+
+            <!-- TAB NAVIGATION -->
+            <nav class="tab-nav" id="tab-nav">
+                <div class="tab-indicator" id="tab-indicator"></div>
+                <button class="tab-btn active" id="tab-nafnet" data-tab="nafnet">
+                    <i class="fa-solid fa-camera-rotate"></i>
+                    <span class="tab-label">NAFNet</span>
+                    <span class="tab-sub">GoPro Deblur</span>
+                </button>
+                <button class="tab-btn" id="tab-pipeline" data-tab="pipeline">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span class="tab-label">Full Pipeline</span>
+                    <span class="tab-sub">9-Step Deep Restore</span>
+                </button>
+            </nav>
+
+            <div class="system-status">
+                <div class="status-indicator" id="status-indicator">
+                    <span class="status-dot animate-pulse"></span>
+                    <span id="hardware-badge">Detecting...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- ================================================================ -->
+        <!-- TAB PANEL 1: NAFNet (original, unchanged)                        -->
+        <!-- ================================================================ -->
+        <div class="tab-panel active" id="panel-nafnet">
+            <div class="main-layout">
+
+                <!-- SIDEBAR -->
+                <aside class="sidebar">
+
+                    <!-- ACTIVE MODEL INFO BADGE -->
+                    <div class="model-info-card" id="model-info-card">
+                        <div class="model-info-icon" id="model-info-icon">
+                            <i class="fa-solid fa-camera-rotate"></i>
+                        </div>
+                        <div class="model-info-text">
+                            <span class="model-info-name" id="model-info-name">Loading...</span>
+                            <span class="model-info-desc" id="model-info-desc">Trained on GoPro dataset — motion deblurring</span>
+                        </div>
+                        <div class="model-info-status loaded" id="model-info-status">
+                            <i class="fa-solid fa-circle-check"></i> Loaded
+                        </div>
+                    </div>
+
+                    <!-- UPLOAD SECTION -->
+                    <div class="card card-upload">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-cloud-arrow-up"></i> Source Image</h2>
+                        </div>
+                        <div class="upload-zone" id="upload-zone">
+                            <input type="file" id="file-input" accept="image/*" class="file-input-hidden">
+                            <div class="upload-prompt" id="upload-prompt">
+                                <i class="fa-regular fa-image upload-icon"></i>
+                                <p class="upload-main-text">Drag &amp; drop your blurry image</p>
+                                <p class="upload-sub-text">or click to browse local files</p>
+                                <span class="upload-btn-fake">Select Image</span>
+                            </div>
+                            <div class="upload-preview-container hidden" id="upload-preview-container">
+                                <img id="upload-preview" src="#" alt="Upload Preview">
+                                <button class="btn-remove-upload" id="btn-remove-upload" title="Remove image">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- INFERENCE OPTIONS -->
+                    <div class="card card-config">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-sliders"></i> Inference Options</h2>
+                        </div>
+                        <div class="config-options">
+                            <div class="config-group">
+                                <div class="config-label-row">
+                                    <label for="use-grids" class="toggle-label">
+                                        <span class="label-title">Tiled Inference</span>
+                                        <span class="label-desc">Process in grid patches to save VRAM on large images</span>
+                                    </label>
+                                    <div class="toggle-switch">
+                                        <input type="checkbox" id="use-grids" checked>
+                                        <span class="slider round"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="config-group" id="model-size-group">
+                                <label for="model-size" class="select-label">
+                                    <span class="label-title">Model Quality</span>
+                                </label>
+                                <div class="custom-select-wrapper">
+                                    <select id="model-size">
+                                        <option value="64" selected>Width-64 (Maximum Quality)</option>
+                                        <option value="32">Width-32 (Faster / Fallback)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="config-group" id="tile-size-group">
+                                <label for="tile-size" class="select-label">
+                                    <span class="label-title">Grid Tile Size</span>
+                                </label>
+                                <div class="custom-select-wrapper">
+                                    <select id="tile-size">
+                                        <option value="256" selected>256 × 256 (Fast / Safe)</option>
+                                        <option value="512">512 × 512 (Higher Quality)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <button id="btn-process" class="btn-process disabled" disabled>
+                                <i class="fa-solid fa-bolt"></i>
+                                <span id="btn-process-label">Run NAFNet Deblur</span>
+                            </button>
+                        </div>
+                    </div>
+
+
+
+                </aside>
+
+                <!-- VIEWPORT -->
+                <main class="viewport">
+
+                    <!-- STATE 1: EMPTY -->
+                    <div class="viewport-state" id="state-empty">
+                        <div class="empty-prompt">
+                            <div class="empty-art">
+                                <i class="fa-solid fa-image-portrait img-placeholder"></i>
+                                <div class="sparkles">
+                                    <i class="fa-solid fa-sparkles spark-1"></i>
+                                    <i class="fa-solid fa-sparkles spark-2"></i>
+                                </div>
+                            </div>
+                            <h3 id="empty-title">No Image Selected</h3>
+                            <p id="empty-desc">Upload a blurry photo or click one of our preset demo images on the left side menu to run the NAFNet deblurring model.</p>
+                        </div>
+                    </div>
+
+                    <!-- STATE 2: PROCESSING -->
+                    <div class="viewport-state hidden" id="state-processing">
+                        <div class="loader-container">
+                            <div class="spinner-outer">
+                                <div class="spinner-inner"></div>
+                                <i class="fa-solid fa-wand-magic-sparkles magic-icon"></i>
+                            </div>
+                            <h3>Restoring Details...</h3>
+                            <p class="processing-subtitle" id="processing-model-label">NAFNet model is processing the motion blur</p>
+
+                            <div class="processing-log">
+                                <div class="log-item active" id="log-load"><i class="fa-solid fa-circle-notch fa-spin"></i> Preparing tensors...</div>
+                                <div class="log-item" id="log-inference"><i class="fa-regular fa-circle"></i> Running model forward pass...</div>
+                                <div class="log-item" id="log-save"><i class="fa-regular fa-circle"></i> Generating deblurred outputs...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STATE 3: RESULTS -->
+                    <div class="viewport-state hidden" id="state-result">
+
+                        <!-- INTERACTIVE COMPARISON VIEWER -->
+                        <div class="comparison-container">
+                            <div class="comparison-header">
+                                <div class="result-model-tag" id="result-model-tag">
+                                    <i class="fa-solid fa-camera-rotate"></i>
+                                    <span>NAFNet GoPro</span>
+                                </div>
+                                <div class="view-modes">
+                                    <button class="btn-mode active" id="mode-slider" title="Slider Mode">
+                                        <i class="fa-solid fa-arrows-left-right"></i> Slider Compare
+                                    </button>
+                                    <button class="btn-mode" id="mode-side" title="Side-by-Side Mode">
+                                        <i class="fa-solid fa-columns"></i> Side by Side
+                                    </button>
+                                </div>
+                                <span class="compare-instruction">Drag the center bar to compare</span>
+                            </div>
+
+                            <!-- SLIDER VIEW -->
+                            <div class="viewer-wrapper" id="slider-viewer">
+                                <div class="image-split-container" id="split-container">
+                                    <img class="image-after"  id="img-after"  src="#" alt="After Deblurring">
+                                    <span class="badge-image after-badge">Deblurred (NAFNet)</span>
+
+                                    <div class="image-before-wrapper" id="before-wrapper">
+                                        <img class="image-before" id="img-before" src="#" alt="Before Deblurring">
+                                        <span class="badge-image before-badge">Original Blurry</span>
+                                    </div>
+
+                                    <div class="split-handle" id="split-handle">
+                                        <div class="handle-line"></div>
+                                        <div class="handle-button">
+                                            <i class="fa-solid fa-chevron-left"></i>
+                                            <i class="fa-solid fa-chevron-right"></i>
+                                        </div>
+                                        <div class="handle-line"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SIDE BY SIDE VIEW -->
+                            <div class="side-viewer hidden" id="side-viewer">
+                                <div class="side-panel">
+                                    <span class="badge-image side-badge">Original Blurry</span>
+                                    <div class="side-img-wrapper">
+                                        <img id="img-before-side" src="#" alt="Original Blurry Side">
+                                    </div>
+                                </div>
+                                <div class="side-panel">
+                                    <span class="badge-image side-badge deblurred-badge">Deblurred (NAFNet)</span>
+                                    <div class="side-img-wrapper">
+                                        <img id="img-after-side" src="#" alt="Deblurred Side">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- STATISTICS DASHBOARD -->
+                        <div class="stats-dashboard">
+                            <div class="dashboard-header">
+                                <h3><i class="fa-solid fa-chart-simple"></i> Inference Results &amp; Stats</h3>
+                                <a href="#" id="btn-download" class="btn-download" download="deblurred.png">
+                                    <i class="fa-solid fa-download"></i> Save Deblurred Result
+                                </a>
+                            </div>
+
+                            <div class="stats-grid">
+                                <div class="stat-card glow-green">
+                                    <div class="stat-icon"><i class="fa-regular fa-clock"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Deblurring Time</span>
+                                        <span class="stat-value" id="stat-time">-</span>
+                                    </div>
+                                </div>
+
+                                <div class="stat-card">
+                                    <div class="stat-icon"><i class="fa-solid fa-microchip"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Inference Device</span>
+                                        <span class="stat-value" id="stat-device">-</span>
+                                    </div>
+                                </div>
+
+                                <div class="stat-card">
+                                    <div class="stat-icon"><i class="fa-solid fa-maximize"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Resolution</span>
+                                        <span class="stat-value" id="stat-resolution">-</span>
+                                    </div>
+                                </div>
+
+                                <div class="stat-card">
+                                    <div class="stat-icon"><i class="fa-regular fa-file-image"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">File Size Change</span>
+                                        <span class="stat-value" id="stat-filesize">-</span>
+                                    </div>
+                                </div>
+
+                                <div class="stat-card glow-green">
+                                    <div class="stat-icon"><i class="fa-solid fa-gauge-high"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Throughput Speed</span>
+                                        <span class="stat-value" id="stat-throughput">-</span>
+                                    </div>
+                                </div>
+
+                                <div class="stat-card">
+                                    <div class="stat-icon"><i class="fa-solid fa-brain"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Model Engine</span>
+                                        <span class="stat-value" id="stat-model">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </main>
+            </div>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- TAB PANEL 2: FULL PIPELINE                                       -->
+        <!-- ================================================================ -->
+        <div class="tab-panel hidden" id="panel-pipeline">
+            <div class="main-layout">
+
+                <!-- PIPELINE SIDEBAR -->
+                <aside class="sidebar">
+
+                    <!-- PIPELINE STATUS CARD -->
+                    <div class="model-info-card pipeline-header-card" id="pl-header-card">
+                        <div class="model-info-icon" style="background:rgba(139,92,246,0.12);border-color:rgba(139,92,246,0.3);color:#a78bfa;">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                        <div class="model-info-text">
+                            <span class="model-info-name">Full Deblur Pipeline</span>
+                            <span class="model-info-desc" id="pl-model-desc">Checking models...</span>
+                        </div>
+                        <div class="model-info-status loaded" id="pl-model-status">
+                            <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        </div>
+                    </div>
+
+                    <!-- PIPELINE UPLOAD -->
+                    <div class="card card-upload">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-cloud-arrow-up"></i> Source Image</h2>
+                        </div>
+                        <div class="upload-zone" id="pl-upload-zone">
+                            <input type="file" id="pl-file-input" accept="image/*" class="file-input-hidden">
+                            <div class="upload-prompt" id="pl-upload-prompt">
+                                <i class="fa-regular fa-image upload-icon"></i>
+                                <p class="upload-main-text">Drag &amp; drop your blurry image</p>
+                                <p class="upload-sub-text">Supports motion, optical &amp; defocus blur</p>
+                                <span class="upload-btn-fake">Select Image</span>
+                            </div>
+                            <div class="upload-preview-container hidden" id="pl-upload-preview-container">
+                                <img id="pl-upload-preview" src="#" alt="Pipeline Upload Preview">
+                                <button class="btn-remove-upload" id="pl-btn-remove-upload" title="Remove image">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PIPELINE STEP TOGGLES -->
+                    <div class="card card-config">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-list-check"></i> Pipeline Steps</h2>
+                            <span class="badge" style="background:rgba(139,92,246,0.12);color:#a78bfa;border-color:rgba(139,92,246,0.3);">9 Stages</span>
+                        </div>
+                        <div class="config-options pipeline-steps-list">
+
+                            <div class="pipeline-step-toggle">
+                                <div class="step-num">1</div>
+                                <div class="step-info">
+                                    <span class="step-name">Pre-process</span>
+                                    <span class="step-desc">Normalize float32, pad ×8</span>
+                                </div>
+                                <div class="step-always">Always</div>
+                            </div>
+
+                            <div class="pipeline-step-toggle">
+                                <div class="step-num">2</div>
+                                <div class="step-info">
+                                    <span class="step-name">FFT Blur Detection</span>
+                                    <span class="step-desc">Frequency analysis — motion vs defocus</span>
+                                </div>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="pl-enable-fft" checked>
+                                    <span class="slider round"></span>
+                                </div>
+                            </div>
+
+                            <div class="pipeline-step-toggle">
+                                <div class="step-num">3</div>
+                                <div class="step-info">
+                                    <span class="step-name">Motion Deblur</span>
+                                    <span class="step-desc">Restormer — camera shake &amp; streaks</span>
+                                </div>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="pl-enable-motion" checked>
+                                    <span class="slider round"></span>
+                                </div>
+                            </div>
+
+                            <div class="pipeline-step-toggle">
+                                <div class="step-num">4</div>
+                                <div class="step-info">
+                                    <span class="step-name">Defocus Deblur</span>
+                                    <span class="step-desc">Restormer — optical &amp; PSF blur</span>
+                                </div>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="pl-enable-defocus" checked>
+                                    <span class="slider round"></span>
+                                </div>
+                            </div>
+
+                            <div class="pipeline-step-toggle">
+                                <div class="step-num">5</div>
+                                <div class="step-info">
+                                    <span class="step-name">Wavelet HF Boost</span>
+                                    <span class="step-desc">PyWavelets — boost HH/HL/LH ×1.15</span>
+                                </div>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="pl-enable-wavelet" checked>
+                                    <span class="slider round"></span>
+                                </div>
+                            </div>
+
+                            <div class="pipeline-step-toggle">
+                                <div class="step-num">6</div>
+                                <div class="step-info">
+                                    <span class="step-name">Residual Cleanup</span>
+                                    <span class="step-desc">NAFNet-REDS — ringing &amp; haze</span>
+                                </div>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="pl-enable-nafnet" checked>
+                                    <span class="slider round"></span>
+                                </div>
+                            </div>
+
+                            <div class="pipeline-step-toggle">
+                                <div class="step-num">7</div>
+                                <div class="step-info">
+                                    <span class="step-name">Texture Recovery</span>
+                                    <span class="step-desc">Real-ESRGAN ×2 — micro-detail</span>
+                                </div>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="pl-enable-esrgan" checked>
+                                    <span class="slider round"></span>
+                                </div>
+                            </div>
+
+                            <div class="pipeline-step-toggle">
+                                <div class="step-num">8</div>
+                                <div class="step-info">
+                                    <span class="step-name">Edge Sharpen</span>
+                                    <span class="step-desc">Unsharp mask — edge regions only</span>
+                                </div>
+                                <div class="toggle-switch">
+                                    <input type="checkbox" id="pl-enable-sharpen" checked>
+                                    <span class="slider round"></span>
+                                </div>
+                            </div>
+
+                            <div class="pipeline-step-toggle">
+                                <div class="step-num">9</div>
+                                <div class="step-info">
+                                    <span class="step-name">Post-process</span>
+                                    <span class="step-desc">LAB color fix, histogram stretch, PNG</span>
+                                </div>
+                                <div class="step-always">Always</div>
+                            </div>
+
+                            <button id="pl-btn-process" class="btn-process pipeline-btn disabled" disabled>
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span id="pl-btn-label">Run Full Pipeline</span>
+                            </button>
+                        </div>
+                    </div>
+
+
+
+                </aside>
+
+                <!-- PIPELINE VIEWPORT -->
+                <main class="viewport">
+
+                    <!-- STATE EMPTY -->
+                    <div class="viewport-state" id="pl-state-empty">
+                        <div class="empty-prompt">
+                            <div class="empty-art">
+                                <i class="fa-solid fa-layer-group img-placeholder" style="color:rgba(139,92,246,0.3);font-size:72px;"></i>
+                                <div class="sparkles">
+                                    <i class="fa-solid fa-sparkles spark-1" style="color:#a78bfa;text-shadow:0 0 10px #a78bfa;"></i>
+                                    <i class="fa-solid fa-sparkles spark-2" style="color:#a78bfa;text-shadow:0 0 10px #a78bfa;"></i>
+                                </div>
+                            </div>
+                            <h3>Full Deblur Pipeline</h3>
+                            <p>Upload a blurry image and run the complete <strong>9-stage pipeline</strong> to detect and remove <strong>motion blur</strong>, <strong>optical defocus</strong>, and <strong>linear streaks</strong> — with wavelet edge recovery, AI cleanup, and LAB color correction.</p>
+                        </div>
+                    </div>
+
+                    <!-- STATE PROCESSING -->
+                    <div class="viewport-state hidden" id="pl-state-processing">
+                        <div class="loader-container" style="max-width:520px;">
+                            <div class="spinner-outer">
+                                <div class="spinner-inner" style="border-top-color:#a78bfa;box-shadow:0 0 10px rgba(139,92,246,0.2);"></div>
+                                <i class="fa-solid fa-layer-group magic-icon" style="color:#a78bfa;text-shadow:0 0 15px #a78bfa;"></i>
+                            </div>
+                            <h3>Running Pipeline...</h3>
+                            <p class="processing-subtitle">Deep restoration across 9 sequential stages</p>
+
+                            <div class="processing-log pipeline-log">
+                                <div class="log-item pl-log-step" id="pl-log-1"><span class="pl-step-badge">1</span><i class="fa-regular fa-circle"></i><span>Pre-process: Normalize &amp; pad image</span></div>
+                                <div class="log-item pl-log-step" id="pl-log-2"><span class="pl-step-badge">2</span><i class="fa-regular fa-circle"></i><span>FFT Detection: Frequency blur analysis</span></div>
+                                <div class="log-item pl-log-step" id="pl-log-3"><span class="pl-step-badge">3</span><i class="fa-regular fa-circle"></i><span>Motion Deblur: Restormer forward pass</span></div>
+                                <div class="log-item pl-log-step" id="pl-log-4"><span class="pl-step-badge">4</span><i class="fa-regular fa-circle"></i><span>Defocus Deblur: Optical PSF removal</span></div>
+                                <div class="log-item pl-log-step" id="pl-log-5"><span class="pl-step-badge">5</span><i class="fa-regular fa-circle"></i><span>Wavelet Boost: HF subband ×1.15</span></div>
+                                <div class="log-item pl-log-step" id="pl-log-6"><span class="pl-step-badge">6</span><i class="fa-regular fa-circle"></i><span>Cleanup: NAFNet ringing &amp; haze</span></div>
+                                <div class="log-item pl-log-step" id="pl-log-7"><span class="pl-step-badge">7</span><i class="fa-regular fa-circle"></i><span>Texture: Real-ESRGAN ×2 upscale</span></div>
+                                <div class="log-item pl-log-step" id="pl-log-8"><span class="pl-step-badge">8</span><i class="fa-regular fa-circle"></i><span>Sharpen: Edge-selective unsharp mask</span></div>
+                                <div class="log-item pl-log-step" id="pl-log-9"><span class="pl-step-badge">9</span><i class="fa-regular fa-circle"></i><span>Post-process: LAB correction &amp; export</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STATE RESULTS -->
+                    <div class="viewport-state hidden" id="pl-state-result">
+
+                        <!-- COMPARISON VIEWER -->
+                        <div class="comparison-container" style="border-color:rgba(139,92,246,0.2);">
+                            <div class="comparison-header">
+                                <div class="result-model-tag" style="color:#a78bfa;background:rgba(139,92,246,0.08);border-color:rgba(139,92,246,0.3);">
+                                    <i class="fa-solid fa-layer-group"></i>
+                                    <span>9-Stage Pipeline</span>
+                                </div>
+                                <div class="view-modes">
+                                    <button class="btn-mode active" id="pl-mode-slider">
+                                        <i class="fa-solid fa-arrows-left-right"></i> Slider Compare
+                                    </button>
+                                    <button class="btn-mode" id="pl-mode-side">
+                                        <i class="fa-solid fa-columns"></i> Side by Side
+                                    </button>
+                                </div>
+                                <span class="compare-instruction">Drag to compare</span>
+                            </div>
+
+                            <!-- SLIDER VIEW -->
+                            <div class="viewer-wrapper" id="pl-slider-viewer">
+                                <div class="image-split-container" id="pl-split-container">
+                                    <img class="image-after"  id="pl-img-after"  src="#" alt="Pipeline Output">
+                                    <span class="badge-image after-badge" style="color:#a78bfa;border-color:rgba(139,92,246,0.3);">Pipeline Result</span>
+
+                                    <div class="image-before-wrapper" id="pl-before-wrapper">
+                                        <img class="image-before" id="pl-img-before" src="#" alt="Original Blurry">
+                                        <span class="badge-image before-badge">Original Blurry</span>
+                                    </div>
+
+                                    <div class="split-handle" id="pl-split-handle" style="background-color:#a78bfa;box-shadow:0 0 10px #a78bfa;">
+                                        <div class="handle-line"></div>
+                                        <div class="handle-button" style="background-color:#a78bfa;">
+                                            <i class="fa-solid fa-chevron-left"></i>
+                                            <i class="fa-solid fa-chevron-right"></i>
+                                        </div>
+                                        <div class="handle-line"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SIDE BY SIDE VIEW -->
+                            <div class="side-viewer hidden" id="pl-side-viewer">
+                                <div class="side-panel">
+                                    <span class="badge-image side-badge">Original Blurry</span>
+                                    <div class="side-img-wrapper">
+                                        <img id="pl-img-before-side" src="#" alt="Original">
+                                    </div>
+                                </div>
+                                <div class="side-panel">
+                                    <span class="badge-image side-badge deblurred-badge" style="color:#a78bfa;border-color:rgba(139,92,246,0.3);">Pipeline Result</span>
+                                    <div class="side-img-wrapper">
+                                        <img id="pl-img-after-side" src="#" alt="Pipeline Output">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PIPELINE STEP TIMINGS -->
+                        <div class="stats-dashboard" style="border-color:rgba(139,92,246,0.2);">
+                            <div class="dashboard-header">
+                                <h3><i class="fa-solid fa-timeline" style="color:#a78bfa;"></i> Pipeline Step Results</h3>
+                                <a href="#" id="pl-btn-download" class="btn-download" style="background:#a78bfa;" download="pipeline_result.png">
+                                    <i class="fa-solid fa-download"></i> Save Pipeline Result
+                                </a>
+                            </div>
+
+                            <!-- SUMMARY ROW -->
+                            <div class="stats-grid" style="margin-bottom:14px;">
+                                <div class="stat-card" style="border-color:rgba(139,92,246,0.2);background:rgba(139,92,246,0.04);">
+                                    <div class="stat-icon" style="color:#a78bfa;background:rgba(139,92,246,0.1);"><i class="fa-regular fa-clock"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Total Time</span>
+                                        <span class="stat-value" id="pl-stat-total" style="color:#a78bfa;">-</span>
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon"><i class="fa-solid fa-microchip"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Device</span>
+                                        <span class="stat-value" id="pl-stat-device">-</span>
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Input Resolution</span>
+                                        <span class="stat-value" id="pl-stat-input-res">-</span>
+                                    </div>
+                                </div>
+                                <div class="stat-card" style="border-color:rgba(139,92,246,0.2);background:rgba(139,92,246,0.04);">
+                                    <div class="stat-icon" style="color:#a78bfa;background:rgba(139,92,246,0.1);"><i class="fa-solid fa-maximize"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Output Resolution</span>
+                                        <span class="stat-value" id="pl-stat-output-res" style="color:#a78bfa;">-</span>
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon"><i class="fa-regular fa-file-image"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">File Size</span>
+                                        <span class="stat-value" id="pl-stat-filesize">-</span>
+                                    </div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-icon"><i class="fa-solid fa-check-double"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Steps Run</span>
+                                        <span class="stat-value" id="pl-stat-steps">-</span>
+                                    </div>
+                                </div>
+                                <div class="stat-card" style="border-color:rgba(139,92,246,0.2);background:rgba(139,92,246,0.04);">
+                                    <div class="stat-icon" style="color:#a78bfa;background:rgba(139,92,246,0.1);"><i class="fa-solid fa-wave-square"></i></div>
+                                    <div class="stat-info">
+                                        <span class="stat-label">Blur Type Detected</span>
+                                        <span class="stat-value" id="pl-stat-blurtype" style="color:#a78bfa;">-</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP BREAKDOWN TABLE -->
+                            <div class="step-breakdown" id="pl-step-breakdown">
+                                <!-- Filled dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                </main>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

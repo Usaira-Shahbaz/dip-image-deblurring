@@ -1,0 +1,14 @@
+# Ignore big deep learning model folders
+Source Code/pretrained_models/
+Source Code/NAFNet/
+Source Code/Real-ESRGAN/
+Source Code/Restormer/
+
+# Ignore python caches
+**/__pycache__/
+**/*.pyc
+
+# Ignore user uploads and results if they are auto-generated
+Source Code/uploads/
+Source Code/results/
+Source Code/test_images/
